@@ -18,13 +18,23 @@ import com.flm.patient.dto.RegisterPatientRequestDTO;
 import com.flm.patient.dto.RegisterPatientResponseDTO;
 import com.flm.patient.service.PatientService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/patients")
+@Tag(name="patients", description="patients management APIs")
 public class PatientController {
 	private final PatientService patientService;
+	
+	@Operation(summary = "gets all patients data")
+	@GetMapping("/all-patients")
+	public ResponseEntity<List<RegisterPatientResponseDTO>> getAllPatients() {
+		List<RegisterPatientResponseDTO> allPatients = patientService.getAllPatients();
+		return ResponseEntity.status(HttpStatus.OK).body(allPatients);
+	}
 	
 	@PostMapping("/register")
 	public ResponseEntity<RegisterPatientResponseDTO> registerPatient(@RequestBody RegisterPatientRequestDTO registerPatientRequestDTO) {
@@ -45,13 +55,13 @@ public class PatientController {
 	}
 	
 	@GetMapping("/search")
-	public ResponseEntity<List<RegisterPatientResponseDTO>> getPatientByName(@RequestParam("name") String name) {
+	public ResponseEntity<List<RegisterPatientResponseDTO>> getPatientByName(@RequestParam String name) {
 		List<RegisterPatientResponseDTO> list = patientService.getPatientByName(name);
 		return ResponseEntity.ok(list);
 	}
 	
 	@GetMapping("/getDoctorPatients/{staffId}")
-	public ResponseEntity<List<RegisterPatientResponseDTO>> getDoctorPatientsList(@PathVariable("staffId") String staffId, @RequestParam LocalDate startDate, @RequestParam LocalDate endDate) {
+	public ResponseEntity<List<RegisterPatientResponseDTO>> getDoctorPatientsList(@PathVariable String staffId, @RequestParam LocalDate startDate, @RequestParam LocalDate endDate) {
 		 List<RegisterPatientResponseDTO> doctorPatients = patientService.getDoctorPatients(staffId, startDate, endDate);
 		 return ResponseEntity.ok(doctorPatients);
 	}

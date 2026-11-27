@@ -12,4 +12,5 @@ public interface PatientService {
 	RegisterPatientResponseDTO getPatientByPatientId(String patietId);
 	List<RegisterPatientResponseDTO> getPatientByName(String name);
 	List<RegisterPatientResponseDTO> getDoctorPatients(String staffId, LocalDate startDate, LocalDate endDate);
+	List<RegisterPatientResponseDTO> getAllPatients();
 }

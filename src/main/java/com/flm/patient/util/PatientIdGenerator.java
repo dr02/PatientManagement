@@ -3,35 +3,37 @@ package com.flm.patient.util;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import com.flm.patient.dao.PatientRepository;
 
-import lombok.RequiredArgsConstructor;
-
 @Component
-@RequiredArgsConstructor
 public class PatientIdGenerator {
 	private final PatientRepository patientRepository;
 	
-	public Long generateNewPatientId() {
-		LocalDate current = LocalDate.now();
-		DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMdd");
-		String currentDate = current.format(formatter);
-		
+	public PatientIdGenerator(@Lazy PatientRepository patientRepository) {
+		this.patientRepository = patientRepository;
+	}
+	
+	public String generateNewPatientId() {
+		String currentDate = (LocalDate.now()).format(DateTimeFormatter.ofPattern("yyyyMMdd"));
 		String lastPatientIdUsed = patientRepository.lastPatientIdUsed(currentDate);
-		String newPatientIdStr = "";
+		
+		int nextNumber = 1;
+		
 		if(lastPatientIdUsed != null && lastPatientIdUsed.length() >= 14) {
-			String lastIdDatePrefix = lastPatientIdUsed.substring(0, 8);
+			String lastIdDatePrefix = lastPatientIdUsed.substring(8);
+			
 			if(currentDate.equals(lastIdDatePrefix)) {
 				String lastIdSufixSequenceStr = lastPatientIdUsed.substring(8);
-				int lastIdSuffixSequence = Integer.parseInt(lastIdSufixSequenceStr);
-				lastIdSuffixSequence++;
-				newPatientIdStr = currentDate+String.format("%06d", lastIdSuffixSequence);
-				return Long.parseLong(newPatientIdStr);
+				nextNumber = (Integer.parseInt(lastIdSufixSequenceStr)) + 1;
+				return currentDate+String.format("%06d", nextNumber);
+			} else {
+				int firstPatientNumber = 1;
+				return currentDate+String.format("%06d", firstPatientNumber);
 			}
 		}
-		newPatientIdStr = currentDate+String.format("%06d", 1);
-		return Long.parseLong(newPatientIdStr);
+		return currentDate+String.format("%06d", nextNumber);
 	}
 }

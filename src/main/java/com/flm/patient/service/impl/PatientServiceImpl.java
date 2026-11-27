@@ -26,6 +26,11 @@ public class PatientServiceImpl implements PatientService{
 	
 	@Override
 	public RegisterPatientResponseDTO registerPatient(RegisterPatientRequestDTO registerPatientRequestDTO) {
+		
+		if(registerPatientRequestDTO == null) {
+			throw new IllegalArgumentException("Register patient details are empty");
+		}
+		
 		Patient patient = PatientBuilder.buildPatient(registerPatientRequestDTO);
 		Patient savedPatient = patientRepository.save(patient);
 		
@@ -35,8 +40,7 @@ public class PatientServiceImpl implements PatientService{
 	@Override
 	public RegisterPatientResponseDTO updatePatient(String patientId,
 			RegisterPatientRequestDTO registerPatientRequestDTO) {
-		long id = Long.parseLong(patientId);
-		findPatientByPatientId(id);
+		findPatientByPatientId(patientId);
 		
 		Patient updatedPatient = PatientBuilder.buildPatient(registerPatientRequestDTO);
 		Patient updatedPatientObj = patientRepository.save(updatedPatient);
@@ -44,15 +48,14 @@ public class PatientServiceImpl implements PatientService{
 		return PatientDTOBuilder.buildPatientResponseDTO(updatedPatientObj);
 	}
 	
-	private Patient findPatientByPatientId(Long patientId) {
+	private Patient findPatientByPatientId(String patientId) {
 		Optional<Patient> optional = patientRepository.findById(patientId);
 		return optional.orElseThrow(() -> new PatientNotFoundException("Patient with Id: "+patientId+" not found."));
 	}
 
 	@Override
 	public RegisterPatientResponseDTO getPatientByPatientId(String patientId) {
-		long id = Long.parseLong(patientId);
-		Patient patient = findPatientByPatientId(id);
+		Patient patient = findPatientByPatientId(patientId);
 		return PatientDTOBuilder.buildPatientResponseDTO(patient);
 	}
 
@@ -69,8 +72,18 @@ public class PatientServiceImpl implements PatientService{
 	public List<RegisterPatientResponseDTO> getDoctorPatients(String staffId, LocalDate startDate, LocalDate endDate) {
 		List<String> patientsId = appointmentsClient.getDoctorPatients(staffId, startDate, endDate).getBody();
 		return patientsId
-				.stream().map(Long::parseLong).map((id) -> findPatientByPatientId(id))
-				.map(PatientDTOBuilder::buildPatientResponseDTO).toList();
+				.stream()
+				.map((id) -> findPatientByPatientId(id))
+				.map(PatientDTOBuilder::buildPatientResponseDTO)
+				.toList();
+	}
+
+	@Override
+	public List<RegisterPatientResponseDTO> getAllPatients() {
+		List<Patient> allPatientsList = patientRepository.findAll();
+		return allPatientsList.stream()
+				.map(PatientDTOBuilder::buildPatientResponseDTO)
+				.toList();
 	}
 
 }
