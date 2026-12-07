@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import com.flm.patient.builder.PatientBuilder;
@@ -84,6 +86,12 @@ public class PatientServiceImpl implements PatientService{
 		return allPatientsList.stream()
 				.map(PatientDTOBuilder::buildPatientResponseDTO)
 				.toList();
+	}
+
+	@Override
+	public Page<RegisterPatientResponseDTO> getAllPatients(Pageable pageable) {
+		Page<Patient> allPatients = patientRepository.findAll(pageable);
+		return allPatients.map(PatientDTOBuilder::buildPatientResponseDTO);
 	}
 
 }

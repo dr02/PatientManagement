@@ -1,9 +1,12 @@
 package com.flm.patient.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -19,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -38,7 +42,6 @@ import com.flm.patient.model.PatientAddress;
 import com.flm.patient.service.impl.PatientServiceImpl;
 
 import feign.FeignException;
-import feign.FeignException.ServiceUnavailable;
 import feign.Request;
 import feign.Request.HttpMethod;
 import feign.RequestTemplate;
@@ -100,10 +103,12 @@ class PatientServiceTest {
 	}
 	
 	@Test
+	@DisplayName("Register Flow Throwing Exception")
 	void testRegisterPatient_ThrowExceptionForSave() {
 		when(patientRepository.save(any(Patient.class))).thenThrow(new DataIntegrityViolationException("DB constraint error"));
 		
 		assertThrows(DataIntegrityViolationException.class, () -> {patientServiceImpl.registerPatient(registerPatientRequestDTO);});
+		then(patientRepository).should(times(1)).save(any(Patient.class));
 	}
 	
 	@Test
@@ -175,5 +180,20 @@ class PatientServiceTest {
 		when(appointmentsClient.getDoctorPatients(anyString(), eq(LocalDate.now()), eq(LocalDate.now()))).thenThrow(unavailable);
 		
 		assertThrows(FeignException.ServiceUnavailable.class, () -> patientServiceImpl.getDoctorPatients("1", LocalDate.now(), LocalDate.now()));
+	}
+	
+	@Test
+	void testRegisterPatientParameter() {
+		given(patientRepository.save(any(Patient.class))).willReturn(patient);
+		
+		RegisterPatientResponseDTO registerPatient = patientServiceImpl.registerPatient(registerPatientRequestDTO);
+		ArgumentCaptor<Patient> captor = ArgumentCaptor.forClass(Patient.class);
+		then(patientRepository).should(times(1)).save(captor.capture());
+		Patient captured = captor.getValue();
+		
+		assertAll(
+				() -> assertThat(captured.getName()).isEqualTo("John Doe"),
+				() -> assertThat(captured.getEmail()).isEqualTo("john.doe@test.com"),
+				() -> assertThat(captured.getName()).isEqualTo(registerPatient.getPatientName()));
 	}
 }

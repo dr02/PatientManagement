@@ -1,5 +1,6 @@
 package com.flm.patient.dto;
 
+import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -10,10 +11,10 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class PatientAddressRequestDTO {
-	private String doorNumber;
+	@NotBlank(message = "Door number must present") private String doorNumber;
 	private String landmark;
-	private String city;
+	@NotBlank(message = "City must present") private String city;
 	private String country;
-	private String state;
-	private String pincode;
+	@NotBlank(message = "State must present") private String state;
+	@NotBlank(message = "pincode must present") private String pincode;
 }

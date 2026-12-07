@@ -1,9 +1,13 @@
 package com.flm.patient.controller;
 
+import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
 
-import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort.Direction;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -13,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import com.flm.patient.dto.RegisterPatientRequestDTO;
 import com.flm.patient.dto.RegisterPatientResponseDTO;
@@ -20,46 +25,59 @@ import com.flm.patient.service.PatientService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/patients")
-@Tag(name="patients", description="patients management APIs")
+@Tag(name="Patients Management", description="APIs to register, manage patients")
 public class PatientController {
 	private final PatientService patientService;
-	
+
 	@Operation(summary = "gets all patients data")
 	@GetMapping("/all-patients")
-	public ResponseEntity<List<RegisterPatientResponseDTO>> getAllPatients() {
-		List<RegisterPatientResponseDTO> allPatients = patientService.getAllPatients();
-		return ResponseEntity.status(HttpStatus.OK).body(allPatients);
+	public ResponseEntity<Page<RegisterPatientResponseDTO>> getAllPatients(@PageableDefault(size = 15, sort = "id", direction = Direction.DESC) Pageable pageable) {
+		Page<RegisterPatientResponseDTO> allPatients = patientService.getAllPatients(pageable);
+		return ResponseEntity.ok(allPatients);
 	}
 	
+	@Operation(summary = "Registers patient to the system")
 	@PostMapping("/register")
-	public ResponseEntity<RegisterPatientResponseDTO> registerPatient(@RequestBody RegisterPatientRequestDTO registerPatientRequestDTO) {
+	public ResponseEntity<RegisterPatientResponseDTO> registerPatient(@Valid @RequestBody RegisterPatientRequestDTO registerPatientRequestDTO) {
 		RegisterPatientResponseDTO registerPatientResponseDTO = patientService.registerPatient(registerPatientRequestDTO);
-		return new ResponseEntity<RegisterPatientResponseDTO>(registerPatientResponseDTO, HttpStatus.CREATED);
+		
+		URI location = ServletUriComponentsBuilder
+				.fromCurrentRequest()
+				.path("/{id}")
+				.buildAndExpand(registerPatientResponseDTO.getPatientId())
+				.toUri();
+		
+		return ResponseEntity.created(location).body(registerPatientResponseDTO);
 	}
 	
+	@Operation(summary = "Update patient data")
 	@PutMapping("/update/{id}")
-	public ResponseEntity<RegisterPatientResponseDTO> updatePatient(@PathVariable("id") String patientId, @RequestBody RegisterPatientRequestDTO registerPatientRequestDTO) {
+	public ResponseEntity<RegisterPatientResponseDTO> updatePatient(@PathVariable("id") String patientId, @Valid @RequestBody RegisterPatientRequestDTO registerPatientRequestDTO) {
 		RegisterPatientResponseDTO updatePatientResponse = patientService.updatePatient(patientId, registerPatientRequestDTO);
 		return ResponseEntity.ok(updatePatientResponse);
 	}
 	
+	@Operation(summary = "Get patient using patient id")
 	@GetMapping("/{id}")
 	public ResponseEntity<RegisterPatientResponseDTO> getPatientByPatientId(@PathVariable("id") String patientId) {
 		RegisterPatientResponseDTO responseDTO = patientService.getPatientByPatientId(patientId);
 		return ResponseEntity.ok(responseDTO);
 	}
 	
+	@Operation(summary = "Get patient by patient name")
 	@GetMapping("/search")
 	public ResponseEntity<List<RegisterPatientResponseDTO>> getPatientByName(@RequestParam String name) {
 		List<RegisterPatientResponseDTO> list = patientService.getPatientByName(name);
 		return ResponseEntity.ok(list);
 	}
 	
+	@Operation(summary = "Get all patients assigned to respective doctor using doctor id, and time period")
 	@GetMapping("/getDoctorPatients/{staffId}")
 	public ResponseEntity<List<RegisterPatientResponseDTO>> getDoctorPatientsList(@PathVariable String staffId, @RequestParam LocalDate startDate, @RequestParam LocalDate endDate) {
 		 List<RegisterPatientResponseDTO> doctorPatients = patientService.getDoctorPatients(staffId, startDate, endDate);
