@@ -12,7 +12,7 @@ public class PatientBuilder {
 	public static Patient buildPatient(RegisterPatientRequestDTO registerPatientRequestDTO) {
 		return Patient.builder()
 				.name(registerPatientRequestDTO.getPatientName())
-				.gender(registerPatientRequestDTO.getGender().toString())
+				.gender(registerPatientRequestDTO.getGender())
 				.email(registerPatientRequestDTO.getPatientEmail())
 				.phoneNumber(registerPatientRequestDTO.getPatientPhoneNumber())
 				.dateOfBirth(registerPatientRequestDTO.getDateOfBirth())

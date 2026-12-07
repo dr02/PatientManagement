@@ -2,12 +2,15 @@ package com.flm.patient.model;
 
 import java.time.LocalDate;
 
+import com.flm.patient.constant.Gender;
 import com.flm.patient.util.PatientEntityListener;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
@@ -27,12 +30,13 @@ import lombok.NoArgsConstructor;
 public class Patient {
 	@Id
 	@Column(name = "patient_id")
-	private Long id;
+	private String id;
 	
 	@Column(nullable = false)
 	private String name;
 	
-	private String gender;
+	@Enumerated(EnumType.STRING)
+	private Gender gender;
 	
 	@Column(unique = true, nullable = false)
 	private String email;
@@ -47,7 +51,7 @@ public class Patient {
 	@Column(name = "date_of_birth")
 	private LocalDate dateOfBirth;
 
-	public Patient(String name, String gender, String email, String phoneNumber, PatientAddress patientAddress,
+	public Patient(String name, Gender gender, String email, String phoneNumber, PatientAddress patientAddress,
 			LocalDate dateOfBirth) {
 		super();
 		this.name = name;

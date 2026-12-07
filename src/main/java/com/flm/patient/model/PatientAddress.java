@@ -21,6 +21,8 @@ public class PatientAddress {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 	
+	private String doorNumber;
+	
 	private String landmark;
 	
 	private String state;
@@ -31,8 +33,10 @@ public class PatientAddress {
 	
 	private String pincode;
 
-	public PatientAddress(String landmark, String state, String city, String country, String pincode) {
+	public PatientAddress(String doorNumber, String landmark, String state, String city, String country,
+			String pincode) {
 		super();
+		this.doorNumber = doorNumber;
 		this.landmark = landmark;
 		this.state = state;
 		this.city = city;

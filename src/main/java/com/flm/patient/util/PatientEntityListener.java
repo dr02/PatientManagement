@@ -15,7 +15,7 @@ public class PatientEntityListener {
 	@PrePersist
 	public void generateNewPatientId(Patient patient) {
 		if (patient != null) {
-			Long newPatientId = patientIdGenerator.generateNewPatientId();
+			String newPatientId = patientIdGenerator.generateNewPatientId();
 			if (patient.getId() == null) patient.setId(newPatientId);
 		}
 	}
