@@ -42,12 +42,31 @@ public class PatientServiceImpl implements PatientService{
 	@Override
 	public RegisterPatientResponseDTO updatePatient(String patientId,
 			RegisterPatientRequestDTO registerPatientRequestDTO) {
-		findPatientByPatientId(patientId);
+		Patient existingPatient = findPatientByPatientId(patientId);
 		
-		Patient updatedPatient = PatientBuilder.buildPatient(registerPatientRequestDTO);
-		Patient updatedPatientObj = patientRepository.save(updatedPatient);
+		if (!existingPatient.getEmail().equalsIgnoreCase(registerPatientRequestDTO.getPatientEmail())
+	            && patientRepository.existsByEmail(registerPatientRequestDTO.getPatientEmail())) {
+	        throw new IllegalArgumentException("Email already in use by another patient");
+	    }
 		
-		return PatientDTOBuilder.buildPatientResponseDTO(updatedPatientObj);
+		existingPatient.setName(registerPatientRequestDTO.getPatientName());
+		existingPatient.setEmail(registerPatientRequestDTO.getPatientEmail());
+		existingPatient.setDateOfBirth(registerPatientRequestDTO.getDateOfBirth());
+		existingPatient.setGender(registerPatientRequestDTO.getGender());
+		existingPatient.setPhoneNumber(registerPatientRequestDTO.getPatientPhoneNumber());
+		
+		if(registerPatientRequestDTO.getPatientAddress() != null && existingPatient.getPatientAddress() != null) {
+			existingPatient.getPatientAddress().setCity(registerPatientRequestDTO.getPatientAddress().getCity());
+			existingPatient.getPatientAddress().setCountry(registerPatientRequestDTO.getPatientAddress().getCountry());
+			existingPatient.getPatientAddress().setDoorNumber(registerPatientRequestDTO.getPatientAddress().getDoorNumber());
+			existingPatient.getPatientAddress().setLandmark(registerPatientRequestDTO.getPatientAddress().getLandmark());
+			existingPatient.getPatientAddress().setPincode(registerPatientRequestDTO.getPatientAddress().getPincode());
+			existingPatient.getPatientAddress().setState(registerPatientRequestDTO.getPatientAddress().getState());
+		}
+		
+		Patient updatedPatient = patientRepository.save(existingPatient);
+		
+		return PatientDTOBuilder.buildPatientResponseDTO(updatedPatient);
 	}
 	
 	private Patient findPatientByPatientId(String patientId) {
@@ -71,13 +90,9 @@ public class PatientServiceImpl implements PatientService{
 	}
 
 	@Override
-	public List<RegisterPatientResponseDTO> getDoctorPatients(String staffId, LocalDate startDate, LocalDate endDate) {
-		List<String> patientsId = appointmentsClient.getDoctorPatients(staffId, startDate, endDate).getBody();
-		return patientsId
-				.stream()
-				.map((id) -> findPatientByPatientId(id))
-				.map(PatientDTOBuilder::buildPatientResponseDTO)
-				.toList();
+	public Page<RegisterPatientResponseDTO> getDoctorPatients(String staffId, LocalDate startDate, LocalDate endDate, Pageable pageable) {
+		Page<String> patientsId = appointmentsClient.getDoctorPatients(staffId, startDate, endDate, pageable).getBody();
+		return patientsId.map(id -> findPatientByPatientId(id)).map(PatientDTOBuilder::buildPatientResponseDTO);
 	}
 
 	@Override

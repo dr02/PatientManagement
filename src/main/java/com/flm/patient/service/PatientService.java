@@ -14,7 +14,7 @@ public interface PatientService {
 	RegisterPatientResponseDTO updatePatient(String patientId, RegisterPatientRequestDTO registerPatientRequestDTO);
 	RegisterPatientResponseDTO getPatientByPatientId(String patietId);
 	List<RegisterPatientResponseDTO> getPatientByName(String name);
-	List<RegisterPatientResponseDTO> getDoctorPatients(String staffId, LocalDate startDate, LocalDate endDate);
+	Page<RegisterPatientResponseDTO> getDoctorPatients(String staffId, LocalDate startDate, LocalDate endDate, Pageable pageable);
 	List<RegisterPatientResponseDTO> getAllPatients();
 	Page<RegisterPatientResponseDTO> getAllPatients(Pageable pageable);
 }

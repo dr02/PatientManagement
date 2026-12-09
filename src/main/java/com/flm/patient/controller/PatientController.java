@@ -78,9 +78,9 @@ public class PatientController {
 	}
 	
 	@Operation(summary = "Get all patients assigned to respective doctor using doctor id, and time period")
-	@GetMapping("/getDoctorPatients/{staffId}")
-	public ResponseEntity<List<RegisterPatientResponseDTO>> getDoctorPatientsList(@PathVariable String staffId, @RequestParam LocalDate startDate, @RequestParam LocalDate endDate) {
-		 List<RegisterPatientResponseDTO> doctorPatients = patientService.getDoctorPatients(staffId, startDate, endDate);
+	@GetMapping("/get-doctor-patients/{staffId}")
+	public ResponseEntity<Page<RegisterPatientResponseDTO>> getDoctorPatientsList(@PathVariable String staffId, @RequestParam(required = false) LocalDate startDate, @RequestParam(required = false) LocalDate endDate, @PageableDefault(size = 20) Pageable pageable) {
+		 Page<RegisterPatientResponseDTO> doctorPatients = patientService.getDoctorPatients(staffId, startDate, endDate, pageable);
 		 return ResponseEntity.ok(doctorPatients);
 	}
 }
