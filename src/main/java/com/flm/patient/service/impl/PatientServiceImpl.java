@@ -1,7 +1,6 @@
 package com.flm.patient.service.impl;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -10,21 +9,23 @@ import org.springframework.stereotype.Service;
 
 import com.flm.patient.builder.PatientBuilder;
 import com.flm.patient.builder.PatientDTOBuilder;
-import com.flm.patient.clients.AppointmentsClient;
 import com.flm.patient.dao.PatientRepository;
 import com.flm.patient.dto.RegisterPatientRequestDTO;
 import com.flm.patient.dto.RegisterPatientResponseDTO;
 import com.flm.patient.exception.PatientNotFoundException;
 import com.flm.patient.model.Patient;
+import com.flm.patient.service.ExternalServiceClients;
 import com.flm.patient.service.PatientService;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class PatientServiceImpl implements PatientService{
 	private final PatientRepository patientRepository;
-	private final AppointmentsClient appointmentsClient;
+	private final ExternalServiceClients externalClients;
 	
 	@Override
 	public RegisterPatientResponseDTO registerPatient(RegisterPatientRequestDTO registerPatientRequestDTO) {
@@ -81,26 +82,15 @@ public class PatientServiceImpl implements PatientService{
 	}
 
 	@Override
-	public List<RegisterPatientResponseDTO> getPatientByName(String name) {
-		List<Patient> patientList = patientRepository.searchPatientsUsingName(name);
-		return patientList
-				.stream()
-				.map(PatientDTOBuilder::buildPatientResponseDTO)
-				.toList();
+	public Page<RegisterPatientResponseDTO> getPatientByName(String name, Pageable pageable) {
+		Page<Patient> patientList = patientRepository.searchPatientsUsingName(name, pageable);
+		return patientList.map(PatientDTOBuilder::buildPatientResponseDTO);
 	}
 
 	@Override
 	public Page<RegisterPatientResponseDTO> getDoctorPatients(String staffId, LocalDate startDate, LocalDate endDate, Pageable pageable) {
-		Page<String> patientsId = appointmentsClient.getDoctorPatients(staffId, startDate, endDate, pageable).getBody();
+		Page<String> patientsId = externalClients.getDoctorPatients(staffId, startDate, endDate, pageable);
 		return patientsId.map(id -> findPatientByPatientId(id)).map(PatientDTOBuilder::buildPatientResponseDTO);
-	}
-
-	@Override
-	public List<RegisterPatientResponseDTO> getAllPatients() {
-		List<Patient> allPatientsList = patientRepository.findAll();
-		return allPatientsList.stream()
-				.map(PatientDTOBuilder::buildPatientResponseDTO)
-				.toList();
 	}
 
 	@Override

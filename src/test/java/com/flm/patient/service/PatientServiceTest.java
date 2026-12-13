@@ -31,7 +31,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.ResponseEntity;
 
 import com.flm.patient.clients.AppointmentsClient;
 import com.flm.patient.constant.Gender;
@@ -58,6 +57,9 @@ class PatientServiceTest {
 	
 	@Mock
 	private AppointmentsClient appointmentsClient;
+	
+	@Mock
+	private ExternalServiceClients externalServiceClients;
 	
 	@InjectMocks
 	private PatientServiceImpl patientServiceImpl;
@@ -151,18 +153,25 @@ class PatientServiceTest {
 
 	@Test
 	void testGetPatientByName() {
-		when(patientRepository.searchPatientsUsingName(anyString())).thenReturn(List.of(patient));
+		List<Patient> content = List.of(patient);
+		Pageable pageable = PageRequest.of(0, 20);
+		Page<Patient> patientPage = new PageImpl<>(content, pageable, content.size());
 		
-		List<RegisterPatientResponseDTO> patientByName = patientServiceImpl.getPatientByName(anyString());
+		given(patientRepository.searchPatientsUsingName(anyString(), any(Pageable.class))).willReturn(patientPage);
+		
+		Page<RegisterPatientResponseDTO> patientByName = patientServiceImpl.getPatientByName("Test", pageable);
 		assertNotNull(patientByName);
 		assertFalse(patientByName.isEmpty());
 	}
 
 	@Test
 	void testGetAllPatients_ValidFlow() {
-		when(patientRepository.findAll()).thenReturn(List.of(patient));
+		List<Patient> content = List.of(patient);
+		Pageable pageable = PageRequest.of(0, 20);
+		Page<Patient> patientPage = new PageImpl<>(content, pageable, content.size());
+		when(patientRepository.findAll(any(Pageable.class))).thenReturn(patientPage);
 		
-		List<RegisterPatientResponseDTO> allPatients = patientServiceImpl.getAllPatients();
+		Page<RegisterPatientResponseDTO> allPatients = patientServiceImpl.getAllPatients(pageable);
 		assertNotNull(allPatients);
 		assertFalse(allPatients.isEmpty());
 	}
@@ -174,10 +183,14 @@ class PatientServiceTest {
 		Pageable pageable = PageRequest.of(0, 20);
 		Page<String> stringPage = new PageImpl<>(content, pageable, content.size());
 		
-		when(appointmentsClient.getDoctorPatients(anyString(), eq(LocalDate.now()), eq(LocalDate.now()), eq(any(Pageable.class)))).thenReturn(ResponseEntity.ok(stringPage));
+		when(externalServiceClients.getDoctorPatients(
+				anyString(), 
+				eq(LocalDate.now()), 
+				eq(LocalDate.now()), 
+				any(Pageable.class))).thenReturn(stringPage);
 		when(patientRepository.findById(anyString())).thenReturn(Optional.of(patient));
 		
-		Page<RegisterPatientResponseDTO> doctorPatients = patientServiceImpl.getDoctorPatients("1", LocalDate.now(), LocalDate.now(), any(Pageable.class));
+		Page<RegisterPatientResponseDTO> doctorPatients = patientServiceImpl.getDoctorPatients("1", LocalDate.now(), LocalDate.now(), pageable);
 		assertNotNull(doctorPatients);
 	}
 	
@@ -185,9 +198,9 @@ class PatientServiceTest {
 	void testGetDoctorPatients_ServiceDownError() {
 		Request dummy = Request.create(HttpMethod.GET, "/appointments/1", Collections.emptyMap(), null, StandardCharsets.UTF_8, new RequestTemplate());
 		FeignException unavailable = new FeignException.ServiceUnavailable("Service Down", dummy, null, null);
-		when(appointmentsClient.getDoctorPatients(anyString(), eq(LocalDate.now()), eq(LocalDate.now()), eq(any(Pageable.class)))).thenThrow(unavailable);
+		given(externalServiceClients.getDoctorPatients(anyString(), eq(LocalDate.now()), eq(LocalDate.now()), any(Pageable.class))).willThrow(unavailable);
 		
-		assertThrows(FeignException.ServiceUnavailable.class, () -> patientServiceImpl.getDoctorPatients("1", LocalDate.now(), LocalDate.now(), any(Pageable.class)));
+		assertThrows(FeignException.ServiceUnavailable.class, () -> patientServiceImpl.getDoctorPatients("1", LocalDate.now(), LocalDate.now(), PageRequest.of(0, 20)));
 	}
 	
 	@Test

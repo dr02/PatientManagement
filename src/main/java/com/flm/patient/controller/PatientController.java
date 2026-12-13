@@ -2,7 +2,6 @@ package com.flm.patient.controller;
 
 import java.net.URI;
 import java.time.LocalDate;
-import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -72,9 +71,17 @@ public class PatientController {
 	
 	@Operation(summary = "Get patient by patient name")
 	@GetMapping("/search")
-	public ResponseEntity<List<RegisterPatientResponseDTO>> getPatientByName(@RequestParam String name) {
-		List<RegisterPatientResponseDTO> list = patientService.getPatientByName(name);
+	public ResponseEntity<Page<RegisterPatientResponseDTO>> getPatientByName(@RequestParam String name, @PageableDefault(size=20, sort="name") Pageable pageable) {
+		Page<RegisterPatientResponseDTO> list = patientService.getPatientByName(name, pageable);
 		return ResponseEntity.ok(list);
+	}
+	
+	@Operation(summary = "Get patient's name")
+	@GetMapping("/patient-name/{id}")
+	public ResponseEntity<String> getPatientName(@PathVariable("id") String patientId) {
+		RegisterPatientResponseDTO responseDTO = patientService.getPatientByPatientId(patientId);
+		String name = (responseDTO != null && responseDTO.getPatientName() != null) ? responseDTO.getPatientName() : "";
+		return ResponseEntity.ok(name);
 	}
 	
 	@Operation(summary = "Get all patients assigned to respective doctor using doctor id, and time period")
