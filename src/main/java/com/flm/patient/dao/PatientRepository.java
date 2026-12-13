@@ -2,6 +2,8 @@ package com.flm.patient.dao;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -14,7 +16,7 @@ public interface PatientRepository extends JpaRepository<Patient, String>{
 	String lastPatientIdUsed(String currentDate);
 	
 	@Query("SELECT p FROM Patient p WHERE LOWER(p.name) LIKE LOWER(CONCAT('%', :name, '%'))")
-	List<Patient> searchPatientsUsingName(@Param("name") String name);
+	Page<Patient> searchPatientsUsingName(@Param("name") String name, Pageable pageable);
 	
 	List<Patient> findByIdIn(List<String> listOfPatientId);
 	
