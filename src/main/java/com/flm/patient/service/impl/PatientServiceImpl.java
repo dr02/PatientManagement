@@ -6,6 +6,7 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.flm.patient.builder.PatientBuilder;
 import com.flm.patient.builder.PatientDTOBuilder;
@@ -41,6 +42,7 @@ public class PatientServiceImpl implements PatientService{
 	}
 
 	@Override
+	@Transactional
 	public RegisterPatientResponseDTO updatePatient(String patientId,
 			RegisterPatientRequestDTO registerPatientRequestDTO) {
 		Patient existingPatient = findPatientByPatientId(patientId);
