@@ -32,23 +32,25 @@ public class PatientServiceImpl implements PatientService{
 	public RegisterPatientResponseDTO registerPatient(RegisterPatientRequestDTO registerPatientRequestDTO) {
 		
 		if(registerPatientRequestDTO == null) {
+			log.warn("Received empty payload for registering patient");
 			throw new IllegalArgumentException("Register patient details are empty");
 		}
 		
 		Patient patient = PatientBuilder.buildPatient(registerPatientRequestDTO);
 		Patient savedPatient = patientRepository.save(patient);
+		log.info("Patient {} is registered successfully", savedPatient.getId());
 		
 		return PatientDTOBuilder.buildPatientResponseDTO(savedPatient);
 	}
 
 	@Override
 	@Transactional
-	public RegisterPatientResponseDTO updatePatient(String patientId,
-			RegisterPatientRequestDTO registerPatientRequestDTO) {
+	public RegisterPatientResponseDTO updatePatient(String patientId, RegisterPatientRequestDTO registerPatientRequestDTO) {
 		Patient existingPatient = findPatientByPatientId(patientId);
 		
 		if (!existingPatient.getEmail().equalsIgnoreCase(registerPatientRequestDTO.getPatientEmail())
 	            && patientRepository.existsByEmail(registerPatientRequestDTO.getPatientEmail())) {
+			log.warn("Email is already in use");
 	        throw new IllegalArgumentException("Email already in use by another patient");
 	    }
 		
@@ -68,25 +70,30 @@ public class PatientServiceImpl implements PatientService{
 		}
 		
 		Patient updatedPatient = patientRepository.save(existingPatient);
+		log.info("Patient {} details updated successfully", updatedPatient.getId());
 		
 		return PatientDTOBuilder.buildPatientResponseDTO(updatedPatient);
 	}
 	
-	private Patient findPatientByPatientId(String patientId) {
-		Optional<Patient> optional = patientRepository.findById(patientId);
-		return optional.orElseThrow(() -> new PatientNotFoundException("Patient with Id: "+patientId+" not found."));
-	}
-
 	@Override
+	@Transactional(readOnly = true)
 	public RegisterPatientResponseDTO getPatientByPatientId(String patientId) {
 		Patient patient = findPatientByPatientId(patientId);
 		return PatientDTOBuilder.buildPatientResponseDTO(patient);
 	}
 
 	@Override
+	@Transactional(readOnly = true)
 	public Page<RegisterPatientResponseDTO> getPatientByName(String name, Pageable pageable) {
 		Page<Patient> patientList = patientRepository.searchPatientsUsingName(name, pageable);
 		return patientList.map(PatientDTOBuilder::buildPatientResponseDTO);
+	}
+	
+	@Override
+	@Transactional(readOnly = true)
+	public String getPatientNameById(String patientId) {
+		Optional<String> optional = patientRepository.findNameByPatientId(patientId);
+		return optional.orElse(null);
 	}
 
 	@Override
@@ -96,9 +103,15 @@ public class PatientServiceImpl implements PatientService{
 	}
 
 	@Override
+	@Transactional(readOnly = true)
 	public Page<RegisterPatientResponseDTO> getAllPatients(Pageable pageable) {
-		Page<Patient> allPatients = patientRepository.findAll(pageable);
+		Page<Patient> allPatients = patientRepository.findAllPatientsWithAddress(pageable);
 		return allPatients.map(PatientDTOBuilder::buildPatientResponseDTO);
+	}
+
+	private Patient findPatientByPatientId(String patientId) {
+		Optional<Patient> optional = patientRepository.findByPatientIdWithAddress(patientId);
+		return optional.orElseThrow(() -> new PatientNotFoundException("Patient with Id: "+patientId+" not found."));
 	}
 
 }

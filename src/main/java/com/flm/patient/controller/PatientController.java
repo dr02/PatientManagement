@@ -79,8 +79,7 @@ public class PatientController {
 	@Operation(summary = "Get patient's name")
 	@GetMapping("/patient-name/{id}")
 	public ResponseEntity<String> getPatientName(@PathVariable("id") String patientId) {
-		RegisterPatientResponseDTO responseDTO = patientService.getPatientByPatientId(patientId);
-		String name = (responseDTO != null && responseDTO.getPatientName() != null) ? responseDTO.getPatientName() : "";
+		String name = patientService.getPatientNameById(patientId);
 		return ResponseEntity.ok(name);
 	}
 	
